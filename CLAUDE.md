@@ -38,6 +38,15 @@ Rules that make the swap cheap:
 - Every async hook exposes loading, error, empty and offline states (S1).
 - The contract is the hand-off to the backend phase: each method lists who may call it and what RLS must enforce.
 
+## Backend phase (started 26 Nov 2026)
+- **Project:** Supabase staging project `bunk3d-staging` (ref `rjmuqnriblvfiiizdcmz`, Sydney). The other project, "Bunk3d Website", is the waitlist site: never touch it or put app tables in it. Production will be a separate paid project in Mumbai.
+- **Where things live:** `packages/db/supabase/migrations/` (ordered SQL, never edit an applied migration, add a new one), `packages/db/supabase/seed.sql` (fake staging data), `packages/db/tests/` (database tests).
+- **Apply and test:** `cd packages/db && supabase db push --linked`, then `node run.mjs` (or `pnpm --filter @bunk3d/db test`). Each test script switches real roles (anon, student, ops, service) and always rolls back, so no data is left behind. Regenerate types with `pnpm --filter @bunk3d/db types`.
+- **Rules every migration follows:** Row Level Security on every table (a test fails if one has none); clients never write tables directly, they call `security definer` functions with `set search_path = ''`; new tables and functions start with no client access and grants are explicit (Postgres lets PUBLIC run new functions, so migration 3 revokes it); date of birth, karma, email codes and ID image paths are unreadable to clients; the audit log is append only; server-only functions are granted to `service_role` alone.
+- **Secrets:** never in chat or in git. Local values go in gitignored `.env` files. The service-role key only ever lives in Edge Function secrets or a server environment.
+- **Frontend swap:** the mock adapter in `packages/api/src/mock` stays until each domain has a Supabase adapter; swap one domain at a time and keep the contract unchanged.
+- **Status:** done: identity, onboarding, verification (email codes and ID photos), clubs membership, staff table, audit log. Next: Supabase adapter for sign-in and onboarding, then Edge Functions (send email code, purge ID photos), then Tea, Study, Poppin', Crew, DMs, Discover, Safety, Hustle and money.
+
 ## Repo layout (target)
 ```
 apps/mobile      Expo app (Vibe, and Hustle behind the wave gate)

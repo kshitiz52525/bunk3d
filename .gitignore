@@ -7,3 +7,7 @@ dist
 .env
 .env.local
 .DS_Store
+
+# Supabase CLI local state
+packages/db/supabase/.temp
+packages/db/supabase/.branches

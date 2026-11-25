@@ -1,0 +1,13 @@
+{
+  "name": "@bunk3d/db",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node run.mjs",
+    "types": "supabase gen types typescript --linked --schema public > src/database.types.ts",
+    "push": "supabase db push --linked",
+    "typecheck": "echo ok",
+    "lint": "echo ok",
+    "build": "echo ok"
+  }
+}
