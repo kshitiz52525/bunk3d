@@ -54,6 +54,8 @@ export type NoteDetail = NoteSummary & {
   uploadedLabel: string; // "2 Oct"
   /** Rendered preview pages (the viewer streams the rest). Cached by the client for offline reading. */
   previewPages: NotePage[];
+  /** The uploaded files as short-lived signed URLs. Absent in the mock. */
+  files?: { mime: string; url: string }[];
 };
 
 export type StudyHome = {
@@ -77,7 +79,8 @@ export type UploadInput = {
   anon: boolean;
   /** The checkbox: "This is my own work or a past paper — not a copyrighted textbook." Must be true. */
   rightsConfirmed: boolean;
-  files: { name: string; sizeBytes: number; mime: string }[];
+  /** `uri` is where the file can be read on the device; the real backend needs it to upload, the mock ignores it. */
+  files: { name: string; sizeBytes: number; mime: string; uri?: string }[];
 };
 export type UploadResult =
   | { ok: true; id: string }

@@ -4,7 +4,8 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024; // one file, 20 MB
 export const UPLOAD_MAX_PHOTOS = 10; // or up to 10 photos
 export const MAX_TITLE = 80;
 
-export type UploadFile = { name: string; sizeBytes: number; mime: string };
+/** `uri` is the device location of the file; the rules ignore it. */
+export type UploadFile = { name: string; sizeBytes: number; mime: string; uri?: string };
 export type UploadCheck =
   | { ok: true }
   | { ok: false; reason: 'rights' | 'no_file' | 'title' | 'too_large' | 'too_many_photos' | 'mixed' | 'type'; sizeBytes?: number };

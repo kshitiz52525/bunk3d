@@ -45,15 +45,15 @@ export default function UploadNote() {
     if (!title && next[0]) setTitle(next[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 80));
   };
   const pickPdf = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: false });
+    const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
     if (r.canceled) return;
     const a = r.assets[0];
-    accept([{ name: a.name, sizeBytes: a.size ?? 0, mime: a.mimeType ?? 'application/pdf' }]);
+    accept([{ name: a.name, sizeBytes: a.size ?? 0, mime: a.mimeType ?? 'application/pdf', uri: a.uri }]);
   };
   const pickPhotos = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: UPLOAD_MAX_PHOTOS + 1 });
     if (r.canceled) return;
-    accept(r.assets.map((a, i) => ({ name: a.fileName ?? `photo-${i + 1}.jpg`, sizeBytes: a.fileSize ?? 0, mime: a.mimeType ?? 'image/jpeg' })));
+    accept(r.assets.map((a, i) => ({ name: a.fileName ?? `photo-${i + 1}.jpg`, sizeBytes: a.fileSize ?? 0, mime: a.mimeType ?? 'image/jpeg', uri: a.uri })));
   };
 
   const ready = rights && files.length > 0 && title.trim().length > 0 && !!subject && !busy;

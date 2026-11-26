@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, Text as RNText, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text as RNText, View, Image, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { color } from '@bunk3d/ui';
 import { EmptyState, ErrorState, Icon, IconButton, OfflineBanner, SkeletonList } from '@bunk3d/ui/native';
@@ -90,6 +90,18 @@ export default function Viewer() {
       {note ? (
         <>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 6, alignItems: 'center', gap: 14 }}>
+            {note.files?.length ? (
+              <View style={{ width: '100%', gap: 10 }}>
+                {note.files.map((f, i) => (
+                  <Pressable key={f.url} accessibilityRole="link" accessibilityLabel={`Open file ${i + 1} of ${note.files!.length}`} onPress={() => { Linking.openURL(f.url).catch(() => setMsg('Couldn’t open that file. Try again.')); }} style={{ minHeight: 56, borderRadius: 16, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    {f.mime.startsWith('image/') ? <Image source={{ uri: f.url }} style={{ width: 56, height: 56, borderRadius: 8 }} accessibilityIgnoresInvertColors /> : <Icon name="book" size={22} />}
+                    <RNText style={{ flex: 1, fontFamily: 'Inter_800ExtraBold', fontSize: 14, color: color.ink }}>{f.mime === 'application/pdf' ? 'Open PDF' : `Open photo ${i + 1}`}</RNText>
+                    <Icon name="chevronRight" size={18} color={color.inkMuted} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+            <>
             <View accessibilityLabel={`Page ${page + 1} of ${note.pages}`} style={{ width: '100%', minHeight: 420, backgroundColor: '#FAFAF7', borderRadius: 6, padding: 24, boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}>
               {cur?.heading ? <RNText style={{ textAlign: 'center', fontFamily: 'Inter_800ExtraBold', fontSize: 12, color: '#1A1A1A' }}>{cur.heading}</RNText> : null}
               <View style={{ height: 1, backgroundColor: '#222', marginVertical: 12 }} />
@@ -109,6 +121,8 @@ export default function Viewer() {
                 <Icon name="chevronRight" size={20} />
               </Pressable>
             </View>
+            </>
+            )}
             {msg ? <RNText accessibilityRole="alert" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, color: color.warning }}>{msg}</RNText> : null}
           </ScrollView>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: color.bg, borderTopWidth: 1, borderTopColor: '#222228' }}>

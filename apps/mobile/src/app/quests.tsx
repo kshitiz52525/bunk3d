@@ -15,8 +15,13 @@ export default function Quests() {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function enroll(q: Quest) {
-    await api.crew.enrollQuest(q.id);
-    state.reload();
+    try {
+      await api.crew.enrollQuest(q.id);
+      state.reload();
+    } catch (e) {
+      const m = String((e as Error).message);
+      setMsg(m.includes('club_required') ? 'Join a club first.' : m.includes('forbidden') ? 'Only your club’s admins can enrol it.' : 'That didn’t work. Try again.');
+    }
   }
   async function submit(id: string) {
     const r = await api.crew.submitQuestMilestone(id);

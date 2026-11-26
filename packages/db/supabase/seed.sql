@@ -15,3 +15,6 @@ cross join (values
 ) as v(slug, short, name, category, join_mode, tint)
 where c.slug = 'atria'
 on conflict (campus_id, slug) do nothing;
+
+-- STAGING ONLY: Atria runs at wave 3 so wave 2 screens and The Hustle can be tested.
+update public.campuses set wave = 3 where slug = 'atria' and seed;

@@ -32,7 +32,7 @@ function Compensation({ t, hustle }: { t: TaskDetail; hustle: boolean }) {
         </View>
         {r.kind === 'paid' ? <Tag label="PAID" bg={color.lime} fg={color.onLime} /> : null}
       </View>
-      {r.kind === 'paid' && hustle ? (
+      {r.kind === 'paid' && hustle && r.gigId ? (
         <Pressable accessibilityRole="link" accessibilityLabel="View the linked gig" onPress={() => router.push(`/gig/${r.gigId}` as never)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <T size={13} f="bold" c={color.lime}>View the linked gig</T>
         </Pressable>

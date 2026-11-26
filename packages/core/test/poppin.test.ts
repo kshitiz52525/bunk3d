@@ -1,5 +1,6 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { QR_ROTATE_MS, ticketQrPayload, ticketQrSecondsLeft, ticketQrWindow, teamHasRoom, teamReady, verifyTicketQr, waitlistHoldUntil, WAITLIST_HOLD_MS } from '../src';
+import { hmacSha256Hex, QR_ROTATE_MS, ticketQrPayload, ticketQrSecondsLeft, ticketQrWindow, teamHasRoom, teamReady, verifyTicketQr, waitlistHoldUntil, WAITLIST_HOLD_MS } from '../src';
 
 const T0 = 1_800_000_000_000;
 const secrets: Record<string, string> = { t1: 'sec-1', t2: 'sec-2' };
@@ -38,6 +39,22 @@ describe('rotating ticket QR', () => {
   it('rejects a code from the future', () => {
     const p = ticketQrPayload({ ticketId: 't1', secret: 'sec-1', nowMs: T0 + 10 * QR_ROTATE_MS });
     expect(verifyTicketQr({ payload: p, secretOf, nowMs: T0 })).toMatchObject({ ok: false, reason: 'bad_signature' });
+  });
+});
+
+describe('QR signature', () => {
+  it('is real HMAC-SHA256 (checked against node:crypto, including long keys and non-ASCII)', () => {
+    const cases: [string, string][] = [
+      ['Jefe', 'what do ya want for nothing?'], ['', ''], ['k', 'a'.repeat(55)], ['k', 'a'.repeat(56)], ['k', 'a'.repeat(64)], ['k', 'a'.repeat(1000)],
+      ['x'.repeat(64), 'm'], ['x'.repeat(131), 'long key'], ['कुंजी-€', 'संदेश \u{1F600}'],
+    ];
+    for (const [k, m] of cases) expect(hmacSha256Hex(k, m)).toBe(createHmac('sha256', k).update(m).digest('hex'));
+    expect(hmacSha256Hex('Jefe', 'what do ya want for nothing?')).toBe('5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'); // RFC 4231
+  });
+  // The same vector is asserted in packages/db/tests/021_poppin.sql against private.poppin_qr_sig.
+  it('produces the same ticket code as the database', () => {
+    expect(ticketQrPayload({ ticketId: 'b2000000-0000-0000-0000-0000000000f1', secret: 'b2-shared-vector-secret', nowMs: 30_000_000 * QR_ROTATE_MS }))
+      .toBe('b3:b2000000-0000-0000-0000-0000000000f1:30000000:64a91d7557f893e83f1867b9cd75897e');
   });
 });
 

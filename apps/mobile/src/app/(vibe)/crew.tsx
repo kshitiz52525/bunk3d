@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { color } from '@bunk3d/ui';
 import { EmptyState, ErrorState, Icon, OfflineBanner, SkeletonList, useChrome, useHeaderSpace, useTabBarSpace } from '@bunk3d/ui/native';
 import { useApi, useAsync, useSession, type ClubFilter, type ClubSummary } from '@bunk3d/api';
@@ -30,7 +30,7 @@ export default function CrewTab() {
   async function cta(c: ClubSummary) {
     if (c.state !== 'none') return;
     setBusy(c.id);
-    try { await api.crew.joinClub(c.id); } finally { setBusy(null); state.reload(); }
+    try { await api.crew.joinClub(c.id); } catch (e) { Alert.alert('Couldn’t join', String((e as Error).message).includes('verify') ? 'Clubs unlock after verification.' : 'Try again.'); } finally { setBusy(null); state.reload(); }
   }
 
   const link = (label: string, onPress: () => void, count?: number) => (

@@ -49,6 +49,8 @@ export type EventSummary = {
   myPlace?: number;
   /** Set when `my === 'waitlist'`. */
   waitlistPosition?: number;
+  /** A freed seat is being held for the caller until this time (`my` is 'none' so they can take it). */
+  waitlistHoldUntil?: number;
   seed?: true;
 };
 

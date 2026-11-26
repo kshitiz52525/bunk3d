@@ -128,7 +128,7 @@ export type CloutBoard = { periodLabel: string; scope: CloutScope; rows: CloutRo
 export type ClubFilter = 'All' | 'Tech' | 'Cultural' | 'Sports' | 'Social';
 
 export type PostAsClubResult = { ok: true; post: ClubPost } | { ok: false; reason: 'not_admin' | 'empty' };
-export type SendChannelResult = { ok: true; message: ChannelMessage } | { ok: false; reason: 'not_member' | 'admin_only' | 'empty' | 'unverified' };
+export type SendChannelResult = { ok: true; message: ChannelMessage } | { ok: false; reason: 'not_member' | 'admin_only' | 'empty' | 'unverified' | 'restricted' };
 
 export interface CrewApi {
   // ---- C1 / C2: clubs (any signed-in student; clubs are campus-scoped by RLS) ----
@@ -167,7 +167,7 @@ export interface CrewApi {
   // ---- C8: club chat (members read and post; admin-only channels accept admin posts only) ----
   listChannels(clubId: string): Promise<ClubChannel[]>;
   getChannel(clubId: string, channelId: string): Promise<ChannelView>;
-  /** Members only, verified only. Admin-only channels: admins only. */
+  /** Members only, verified only. Admin-only channels: admins only. Muted or banned students get 'restricted'. */
   sendChannelMessage(clubId: string, channelId: string, text: string): Promise<SendChannelResult>;
   setChannelMuted(clubId: string, muted: boolean): Promise<void>;
   /** Fires when a club channel changes (new message, read). Returns an unsubscribe. */

@@ -24,7 +24,7 @@ export default function ClubChat() {
   async function send(text: string) {
     setErr(null);
     const r = await api.crew.sendChannelMessage(id, chan, text);
-    if (!r.ok) setErr(r.reason === 'unverified' ? 'Chat unlocks after verification.' : r.reason === 'admin_only' ? 'Only admins can post here.' : r.reason === 'not_member' ? 'Join the club to chat.' : 'Write something first.');
+    if (!r.ok) setErr(r.reason === 'unverified' ? 'Chat unlocks after verification.' : r.reason === 'admin_only' ? 'Only admins can post here.' : r.reason === 'not_member' ? 'Join the club to chat.' : r.reason === 'restricted' ? 'You can read and DM but can’t post right now.' : 'Write something first.');
     state.reload();
   }
 

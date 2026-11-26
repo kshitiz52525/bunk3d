@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from '@bunk3d/ui';
 import { EmptyState, ErrorState, Icon, IconButton, SkeletonList } from '@bunk3d/ui/native';
@@ -27,8 +27,12 @@ export default function ClubPage() {
   const insets = useSafeAreaInsets();
 
   async function toggleJoin(c: ClubDetail) {
-    if (c.state === 'none') await api.crew.joinClub(c.id);
-    else await api.crew.leaveClub(c.id);
+    try {
+      if (c.state === 'none') await api.crew.joinClub(c.id);
+      else await api.crew.leaveClub(c.id);
+    } catch (e) {
+      Alert.alert('That didn’t work', String((e as Error).message).includes('verify') ? 'Clubs unlock after verification.' : 'Try again.');
+    }
     club.reload();
     members.reload();
   }
