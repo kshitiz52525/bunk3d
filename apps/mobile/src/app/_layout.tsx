@@ -1,7 +1,7 @@
 import { DarkTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Inter_500Medium, Inter_600SemiBold, Inter_800ExtraBold, useFonts } from '@expo-google-fonts/inter';
 import { Unbounded_800ExtraBold } from '@expo-google-fonts/unbounded';
 import { color } from '@bunk3d/ui';
@@ -18,11 +18,15 @@ const theme = {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ Inter_500Medium, Inter_600SemiBold, Inter_800ExtraBold, Unbounded_800ExtraBold });
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+  // Wait for any saved sign-in to be restored, so the first screen is the right one. A failed restore must not block the app.
+  const [restored, setRestored] = useState(false);
+  useEffect(() => { api.auth.ready().catch(() => {}).finally(() => setRestored(true)); }, []);
   // A failed font download must not prevent the app from opening.
-  if (!loaded && !error) return null;
+  const ready = (loaded || !!error) && restored;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  if (!ready) return null;
   return (
     <ApiProvider api={api}>
       <ThemeProvider value={theme}>

@@ -14,6 +14,7 @@ export default function SignIn() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [wrongLeft, setWrongLeft] = useState<number | null>(null);
   const [locked, setLocked] = useState<number | null>(null);
   const [sentAt, setSentAt] = useState(() => Date.now());
@@ -27,9 +28,13 @@ export default function SignIn() {
     else if (r.reason === 'locked') setLocked(r.retryInMinutes);
     else setWrongLeft(r.triesLeft);
   };
-  const google = async () => { setBusy(true); goIn(await api.auth.signInWithGoogle({ returning })); setBusy(false); };
-  const send = async () => { setBusy(true); await api.auth.sendOtp(digits); setBusy(false); setCode(''); setWrongLeft(null); setSentAt(Date.now()); setStep('otp'); };
-  const verify = async () => { setBusy(true); const r = await api.auth.verifyOtp(digits, code, { returning }); setBusy(false); goIn(r); };
+  const guard = async (fn: () => Promise<void>, message: string) => {
+    setBusy(true); setProblem(null);
+    try { await fn(); } catch { setProblem(message); } finally { setBusy(false); }
+  };
+  const google = () => guard(async () => goIn(await api.auth.signInWithGoogle({ returning })), 'We couldn’t sign you in with Google. Try again.');
+  const send = () => guard(async () => { await api.auth.sendOtp(digits); setCode(''); setWrongLeft(null); setSentAt(Date.now()); setStep('otp'); }, 'We couldn’t send the code. Check the number and try again.');
+  const verify = () => guard(async () => goIn(await api.auth.verifyOtp(digits, code, { returning })), 'We couldn’t check the code. Try again.');
   const back = () => (step === 'otp' ? (setStep('start'), setWrongLeft(null), setLocked(null)) : router.back());
 
   return (
@@ -64,6 +69,7 @@ export default function SignIn() {
               style={{ flex: 1, height: 56, paddingHorizontal: 16, backgroundColor: color.surface, borderColor: color.lime, borderWidth: 1.5, borderRadius: 14, color: color.ink, fontFamily: 'Inter_800ExtraBold', fontSize: 18, letterSpacing: 0.5 }}
             />
           </View>
+          {problem ? <RNText accessibilityRole="alert" style={{ marginTop: 12, fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.error }}>{problem}</RNText> : null}
           <Spacer />
           <PrimaryCta label="Send code" disabled={digits.length !== 10} loading={busy} onPress={send} />
         </>
@@ -102,6 +108,7 @@ export default function SignIn() {
               </Pressable>
             )}
           </View>
+          {problem ? <RNText accessibilityRole="alert" style={{ marginTop: 12, fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.error }}>{problem}</RNText> : null}
           <Spacer />
           <PrimaryCta label="Verify" disabled={code.length !== 6} loading={busy} onPress={verify} />
         </>

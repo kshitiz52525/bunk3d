@@ -35,7 +35,8 @@ begin
 
   -- Anonymous visitors ---------------------------------------------------------------------------
   perform t.as_anon();
-  perform t.ok('anon sees only live campuses', (select count(*) from public.campuses) = 2);
+  perform t.ok('anon sees live campuses and not ones that are only on the waitlist',
+    (select count(*) from public.campuses where id in (ca, cb)) = 2 and not exists (select 1 from public.campuses where id = cw));
   perform t.denied('anon cannot read users', 'select * from public.users', '42501');
   perform t.denied('anon cannot read profiles', 'select * from public.profiles', '42501');
   perform t.denied('anon cannot read clubs', 'select * from public.clubs', '42501');

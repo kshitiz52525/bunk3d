@@ -8,6 +8,7 @@
     "push": "supabase db push --linked",
     "typecheck": "echo ok",
     "lint": "echo ok",
-    "build": "echo ok"
+    "build": "echo ok",
+    "test:live": "node live.mjs"
   }
 }

@@ -18,6 +18,8 @@ export default function Verify() {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [photoType, setPhotoType] = useState('image/jpeg');
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   // Set by staff review (backend phase); the mock never rejects.
@@ -27,19 +29,40 @@ export default function Verify() {
   if (campuses.status === 'error') return <Screen><StepHeader step={3} onBack={() => router.back()} /><ErrorState onRetry={campuses.reload} /></Screen>;
 
   const emailOk = campus?.verifyMethod === 'email';
-  const sendCode = async () => { setBusy(true); await api.verification.sendEmailCode(local.trim()); setBusy(false); setSent(true); setCode(''); setWrong(false); };
+  const sendCode = async () => {
+    setBusy(true); setProblem(null);
+    try {
+      await api.verification.sendEmailCode(local.trim());
+      setSent(true); setCode(''); setWrong(false);
+    } catch (e) {
+      setProblem(String((e as Error).message).includes('rate_limited') ? 'Too many codes. Try again in an hour.' : 'We couldn’t send the code. Check the email and try again.');
+    } finally { setBusy(false); }
+  };
   const verify = async () => {
     setBusy(true);
-    const r = await api.verification.verifyEmailCode(code);
-    setBusy(false);
-    if (r.ok) router.push('/onboarding/profile'); else { setWrong(true); setCode(''); }
+    setProblem(null);
+    try {
+      const r = await api.verification.verifyEmailCode(code);
+      if (r.ok) router.push('/onboarding/profile');
+      else {
+        setWrong(true); setCode('');
+        setProblem(r.reason === 'expired' ? 'That code expired. Send a new one.' : r.reason === 'locked' ? 'Too many wrong codes. Send a new one.' : r.reason === 'email_in_use' ? 'That college email is already used by another account.' : 'Wrong code. Check your inbox and try again.');
+      }
+    } catch { setProblem('We couldn’t check the code. Try again.'); }
+    finally { setBusy(false); }
   };
   const snap = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     const r = perm.granted ? await ImagePicker.launchCameraAsync({ quality: 0.7 }) : await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
-    if (!r.canceled) { setPhoto(r.assets[0].uri); }
+    if (!r.canceled) { setPhoto(r.assets[0].uri); setPhotoType(r.assets[0].mimeType ?? 'image/jpeg'); }
   };
-  const submitId = async () => { setBusy(true); await api.verification.submitId(); setBusy(false); router.push('/onboarding/pending'); };
+  const submitId = async () => {
+    if (!photo) return;
+    setBusy(true); setProblem(null);
+    try { await api.verification.submitId({ uri: photo, contentType: photoType }); router.push('/onboarding/pending'); }
+    catch { setProblem('We couldn’t upload your ID. Check your connection and try again.'); }
+    finally { setBusy(false); }
+  };
 
   return (
     <Screen>
@@ -75,9 +98,10 @@ export default function Verify() {
                   <RNText style={{ fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.success }}>Code sent — check your inbox</RNText>
                 </View>
                 <View style={{ marginTop: 12 }}><OtpBoxes value={code} onChange={(v) => { setCode(v); setWrong(false); }} error={wrong} height={52} fontSize={20} radius={12} autoFocus /></View>
-                {wrong ? <RNText accessibilityRole="alert" style={{ marginTop: 10, fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.error }}>Wrong code. Check your inbox and try again.</RNText> : null}
+                
               </>
             ) : null}
+            {problem ? <RNText accessibilityRole="alert" style={{ marginTop: 10, fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.error }}>{problem}</RNText> : null}
             <Spacer />
             {sent ? <PrimaryCta label="Verify & continue" disabled={code.length !== 6} loading={busy} onPress={verify} /> : <PrimaryCta label="Send code" disabled={local.length < 2} loading={busy} onPress={sendCode} />}
           </>
@@ -106,6 +130,7 @@ export default function Verify() {
             <Icon name="lock" size={18} color={color.inkMuted} />
             <RNText style={{ flex: 1, fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 19, color: '#C9C9C3' }}>Only Bunk3d staff see it. Deleted 30 days after review. Usually checked within 24 hours.</RNText>
           </View>
+          {problem ? <RNText accessibilityRole="alert" style={{ marginTop: 10, fontFamily: 'Inter_800ExtraBold', fontSize: 13, color: color.error }}>{problem}</RNText> : null}
           <Spacer />
           <PrimaryCta label="Submit ID" disabled={!photo} loading={busy} onPress={submitId} />
         </>

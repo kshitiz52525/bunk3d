@@ -11,7 +11,8 @@
     "build": "echo ok"
   },
   "dependencies": {
-    "@bunk3d/core": "workspace:*"
+    "@bunk3d/core": "workspace:*",
+    "@supabase/supabase-js": "^2.119.2"
   },
   "peerDependencies": {
     "react": "*"

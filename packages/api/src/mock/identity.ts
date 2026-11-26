@@ -42,6 +42,7 @@ export function createIdentity(ctx: MockCtx): IdentityApi {
         set(s);
         return { ok: true, session: s };
       },
+      ready: async () => {},
       getSession: ctx.getSession,
       subscribe: ctx.subscribe,
       async signOut() { set(null); draft = emptyDraft(); },
@@ -68,7 +69,7 @@ export function createIdentity(ctx: MockCtx): IdentityApi {
         emailWrong += 1;
         return { ok: false, reason: 'wrong' };
       },
-      async submitId() { await wait(); patch({ verified: 'pending', onboarding: 'profile' }); return { ok: true }; },
+      async submitId(_photo) { await wait(); patch({ verified: 'pending', onboarding: 'profile' }); return { ok: true }; },
     },
     onboarding: {
       async getDraft() { return structuredClone(draft); },

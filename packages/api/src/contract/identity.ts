@@ -46,7 +46,12 @@ export type AuthResult =
   | { ok: false; reason: 'wrong'; triesLeft: number }
   | { ok: false; reason: 'locked'; retryInMinutes: number };
 
-export type CodeResult = { ok: true } | { ok: false; reason: 'wrong' };
+export type CodeResult =
+  | { ok: true }
+  | { ok: false; reason: 'wrong' | 'expired' | 'locked' | 'email_in_use' };
+
+/** The student ID photo to upload. Only Bunk3d staff can ever see it; it is deleted 30 days after review. */
+export type IdPhoto = { uri: string; contentType: string };
 
 export type ProfileInput = {
   name: string;
@@ -77,6 +82,8 @@ export interface IdentityApi {
     /** Public. 4 wrong codes lock the number for 10 minutes. */
     verifyOtp(phone: string, code: string, opts: { returning: boolean }): Promise<AuthResult>;
     signInWithGoogle(opts: { returning: boolean }): Promise<AuthResult>;
+    /** Resolves once any saved sign-in has been restored. Await before reading getSession() at app start. */
+    ready(): Promise<void>;
     getSession(): Session | null;
     subscribe(fn: () => void): () => void;
     signOut(): Promise<void>;
@@ -93,7 +100,7 @@ export interface IdentityApi {
     sendEmailCode(localPart: string): Promise<{ ok: true }>;
     verifyEmailCode(code: string): Promise<CodeResult>;
     /** ID photos are readable by Bunk3d staff only and deleted 30 days after review. */
-    submitId(): Promise<{ ok: true }>;
+    submitId(photo: IdPhoto): Promise<{ ok: true }>;
   };
   onboarding: {
     getDraft(): Promise<OnboardingDraft>;

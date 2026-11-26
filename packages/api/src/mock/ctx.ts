@@ -5,6 +5,8 @@ export type MockOptions = {
   now?: () => number;
   /** Campus wave for the mock user (1-4). Default 4 so every screen is reachable in dev. */
   wave?: 1 | 2 | 3 | 4;
+  /** Mirror the session into browser storage so a reload keeps the dev user signed in. Default: on, except in tests. */
+  persist?: boolean;
 };
 
 /** Shared mock state handed to every domain slice. */
@@ -33,12 +35,13 @@ function restore(): { session: Session; profile: MockCtx['profile'] } | null {
 }
 
 export function createCtx(opts: MockOptions = {}): MockCtx {
-  const saved = opts.latencyMs === undefined ? restore() : null; // tests pass latencyMs and stay isolated
+  const persist = opts.persist ?? opts.latencyMs === undefined; // tests pass latencyMs and stay isolated
+  const saved = persist ? restore() : null; // tests pass latencyMs and stay isolated
   let session: Session | null = saved?.session ?? null;
   const listeners = new Set<() => void>();
   const setSession = (s: Session | null) => {
     session = s;
-    if (opts.latencyMs === undefined) {
+    if (persist) {
       try { if (s) store()?.setItem(STORE_KEY, JSON.stringify({ session: s, profile: ctx.profile })); else store()?.removeItem(STORE_KEY); } catch { /* storage unavailable */ }
     }
     listeners.forEach((l) => l());
