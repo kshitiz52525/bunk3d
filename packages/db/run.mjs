@@ -10,14 +10,24 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, 'tests');
 const helpers = readFileSync(join(dir, '_helpers.sql'), 'utf8');
-const only = process.argv[2];
+// Usage: node run.mjs [name-filter] [--with supabase/migrations/x.sql,supabase/migrations/y.sql]
+// --with runs migrations that are NOT applied yet inside the same rolled-back script, so they can be developed
+// and tested against staging without changing it. List them in apply order, including any unapplied dependencies.
+const args = process.argv.slice(2);
+const w = args.indexOf('--with');
+const withFiles = w >= 0 ? args.splice(w, 2)[1].split(',').filter(Boolean) : [];
+const only = args[0];
+// Migrations run as `postgres`, the same owner `supabase db push` uses, so default privileges match a real apply.
+const pending = withFiles.length ? 'set role postgres;\n' + withFiles.map((m) => readFileSync(join(here, m), 'utf8')).join('\n') + '\nreset role;\n' : '';
+// Last line of every script: even a test that forgets t.finish() can never commit.
+const guard = "\ndo $guard$ begin raise exception 'TESTS_NOT_FINISHED'; end $guard$;\n";
 const files = readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f) && (!only || f.includes(only))).sort();
 const tmp = mkdtempSync(join(tmpdir(), 'bunk3d-dbtest-'));
 let bad = 0;
 
 for (const f of files) {
   const file = join(tmp, f);
-  writeFileSync(file, helpers + '\n' + readFileSync(join(dir, f), 'utf8'));
+  writeFileSync(file, pending + helpers + '\n' + readFileSync(join(dir, f), 'utf8') + guard);
   let out = '';
   try {
     out = execFileSync('supabase', ['db', 'query', '--linked', '-f', file], { cwd: here, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
