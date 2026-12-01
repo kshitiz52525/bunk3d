@@ -83,7 +83,7 @@ export default function Chat() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <BackBar right={<IconButton icon="more" label="Chat options" onPress={() => setMenu((m) => !m)} />}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${v.person.name}’s profile`} onPress={() => router.push({ pathname: '/u/[id]', params: { id: v.person.userId } })} style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar initials={v.person.initials} tint={v.person.tint} size={40} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -92,7 +92,7 @@ export default function Chat() {
               </View>
               {status ? <T size={12} c={color.inkMuted}>{status}</T> : null}
             </View>
-          </View>
+          </Pressable>
         </BackBar>
         {menu ? (
           <View accessibilityRole="menu" style={{ position: 'absolute', right: 16, top: 64, zIndex: 10, width: 230, borderRadius: 14, backgroundColor: color.surfaceRaised, borderWidth: 1, borderColor: color.line, paddingVertical: 4 }}>

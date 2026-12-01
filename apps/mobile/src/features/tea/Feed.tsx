@@ -98,7 +98,7 @@ export function FeedBody({ feed, topic, emptyAction, burstId, onBurst, caughtUp 
       {state.status === 'loading' ? <SkeletonList rows={4} /> : null}
       {state.status === 'error' ? <ErrorState onRetry={state.reload} /> : null}
       {state.status === 'ready' && posts.length === 0 ? (
-        <EmptyState title={topic === 'All' ? 'Nothing here yet.' : `Nothing in ${topic} yet`} body="Be the first: tap Spill it" action={emptyAction} />
+        <EmptyState title={topic === 'All' ? 'Nothing here yet.' : `Nothing in ${topic} yet`} body={canAct ? 'Be the first: tap Spill it' : 'Posts from your campus show up here.'} action={canAct ? emptyAction : { label: 'Browse events', onPress: () => router.push('/poppin') }} />
       ) : null}
       {posts.map((p) => <PostCard key={p.id} post={p} actions={actions} canAct={canAct} onNeedVerify={goPending} burstId={burstId} onBurst={onBurst} />)}
       {state.status === 'ready' && posts.length > 0 && caughtUp ? (

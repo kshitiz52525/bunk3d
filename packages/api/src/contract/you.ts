@@ -37,6 +37,8 @@ export type ProfileItem = {
   tileKind: 'named' | 'anon' | 'pyq' | 'note' | 'tea';
   title: string;
   meta: string;
+  /** Root route to open. */
+  href?: string;
   seed?: true;
 };
 
@@ -54,6 +56,8 @@ export type PublicProfile = {
   clubs: ClubTag[];
   /** Named posts only. Anonymous posts never appear on a profile. */
   posts: { id: string; title: string; meta: string }[];
+  /** Named notes only. */
+  notes?: { id: string; title: string; meta: string }[];
   notesCount: number;
   connected: boolean;
   blocked: boolean;

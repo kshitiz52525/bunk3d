@@ -2659,6 +2659,32 @@ export type Database = {
           },
         ]
       }
+      notice_reads: {
+        Row: {
+          notice_id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          notice_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          notice_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       official_notices: {
         Row: {
           body: string
@@ -4769,6 +4795,50 @@ export type Database = {
           },
         ]
       }
+      user_settings: {
+        Row: {
+          deletion_at: string | null
+          dms: boolean
+          events: boolean
+          notices: boolean
+          quiet_end: string
+          quiet_hours: boolean
+          quiet_start: string
+          replies: boolean
+          user_id: string
+        }
+        Insert: {
+          deletion_at?: string | null
+          dms?: boolean
+          events?: boolean
+          notices?: boolean
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          replies?: boolean
+          user_id: string
+        }
+        Update: {
+          deletion_at?: string | null
+          dms?: boolean
+          events?: boolean
+          notices?: boolean
+          quiet_end?: string
+          quiet_hours?: boolean
+          quiet_start?: string
+          replies?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_subjects: {
         Row: {
           mine: boolean
@@ -5726,6 +5796,15 @@ export type Database = {
         Args: { p_id: string; p_label: string; p_on: boolean }
         Returns: undefined
       }
+      you_content: { Args: { p_tab: string }; Returns: Json }
+      you_mark_notice_read: { Args: { p_id?: string }; Returns: undefined }
+      you_notices: { Args: never; Returns: Json }
+      you_profile: { Args: { p_user: string }; Returns: Json }
+      you_search: { Args: { p_query: string }; Returns: Json }
+      you_set_deletion: { Args: { p_on: boolean }; Returns: Json }
+      you_settings: { Args: never; Returns: Json }
+      you_unread_notices: { Args: never; Returns: number }
+      you_update_settings: { Args: { p_patch: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

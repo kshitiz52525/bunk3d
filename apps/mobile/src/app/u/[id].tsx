@@ -1,11 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text as RNText, View } from 'react-native';
+import { Pressable, ScrollView, Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { color } from '@bunk3d/ui';
 import { EmptyState, ErrorState, IconButton, SkeletonList } from '@bunk3d/ui/native';
 import { useApi, useAsync } from '@bunk3d/api';
 import { Btn, Pill, SectionLabel } from '@/features/you/ui';
+
+function Item({ title, meta, onPress }: { title: string; meta: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${meta}`} onPress={onPress} style={{ backgroundColor: color.surface, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: 14, gap: 4 }}>
+      <RNText style={{ fontFamily: 'Inter_800ExtraBold', fontSize: 14, lineHeight: 20, color: color.ink }}>{title}</RNText>
+      <RNText style={{ fontFamily: 'Inter_500Medium', fontSize: 12, color: color.inkMuted }}>{meta}</RNText>
+    </Pressable>
+  );
+}
 
 /** P2 Other profile. Never shows phone, email, date of birth or karma; named posts only. */
 export default function OtherProfile() {
@@ -24,6 +33,13 @@ export default function OtherProfile() {
     try {
       if (isBlocked) await api.safety.unblockUser(String(id)); else await api.safety.blockUser(String(id));
       setBlocked(!isBlocked);
+    } catch { setErr(true); }
+  };
+  const message = async () => {
+    setErr(false);
+    try {
+      const { chatId } = await api.dm.openChatWith(String(id));
+      router.push({ pathname: '/chat/[id]', params: { id: chatId } });
     } catch { setErr(true); }
   };
   const report = () => router.push({ pathname: '/report', params: { targetKind: 'user', targetId: String(id) } });
@@ -52,7 +68,7 @@ export default function OtherProfile() {
             </View>
             {!d.isSelf ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Btn label="Message" onPress={() => router.push('/dms')} style={{ flex: 1 }} disabled={isBlocked} />
+                <Btn label="Message" onPress={message} style={{ flex: 1 }} disabled={isBlocked} />
                 {d.connected ? <Btn label="Connected ✓" kind="ghost" onPress={() => {}} disabled style={{ flex: 1 }} /> : null}
               </View>
             ) : null}
@@ -79,17 +95,16 @@ export default function OtherProfile() {
             {tab === 'Posts' ? (
               d.posts.length ? (
                 <View style={{ gap: 8 }}>
-                  {d.posts.map((x) => (
-                    <View key={x.id} style={{ backgroundColor: color.surface, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: 14, gap: 4 }}>
-                      <RNText style={{ fontFamily: 'Inter_800ExtraBold', fontSize: 14, lineHeight: 20, color: color.ink }}>{x.title}</RNText>
-                      <RNText style={{ fontFamily: 'Inter_500Medium', fontSize: 12, color: color.inkMuted }}>{x.meta}</RNText>
-                    </View>
-                  ))}
+                  {d.posts.map((x) => <Item key={x.id} title={x.title} meta={x.meta} onPress={() => router.push({ pathname: '/post/[id]', params: { id: x.id } })} />)}
                   <RNText style={{ fontFamily: 'Inter_500Medium', fontSize: 12, color: color.inkMuted }}>Only named posts show here. Karma is private.</RNText>
                 </View>
               ) : (
                 <EmptyState title="No posts yet." body="Only named posts show here." action={{ label: 'Back', onPress: () => router.back() }} />
               )
+            ) : d.notes?.length ? (
+              <View style={{ gap: 8 }}>
+                {d.notes.map((x) => <Item key={x.id} title={x.title} meta={x.meta} onPress={() => router.push({ pathname: '/note/[id]', params: { id: x.id } })} />)}
+              </View>
             ) : (
               <EmptyState title="No notes shared yet." body="Notes they upload will show here." action={{ label: 'Back', onPress: () => router.back() }} />
             )}

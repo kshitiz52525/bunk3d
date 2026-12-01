@@ -28,7 +28,7 @@ function Items({ tab }: { tab: Exclude<Tab, 'Tickets'> }) {
   return (
     <View style={{ gap: 8 }}>
       {s.data.map((i) => (
-        <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.surface, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: 12 }}>
+        <Pressable key={i.id} disabled={!i.href} accessibilityRole={i.href ? 'button' : undefined} accessibilityLabel={`${i.title}. ${i.meta}`} onPress={() => router.push(i.href as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.surface, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: 12 }}>
           <View aria-hidden style={{ minWidth: 44, height: 44, paddingHorizontal: 6, borderRadius: 12, backgroundColor: TILE[i.tileKind].bg, alignItems: 'center', justifyContent: 'center' }}>
             <RNText style={{ fontFamily: 'Inter_800ExtraBold', fontSize: 10, color: TILE[i.tileKind].fg }}>{i.tile}</RNText>
           </View>
@@ -36,7 +36,7 @@ function Items({ tab }: { tab: Exclude<Tab, 'Tickets'> }) {
             <RNText numberOfLines={2} style={{ fontFamily: 'Inter_800ExtraBold', fontSize: 14, color: color.ink }}>{i.title}</RNText>
             <RNText numberOfLines={1} style={{ fontFamily: 'Inter_500Medium', fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{i.meta}</RNText>
           </View>
-        </View>
+        </Pressable>
       ))}
     </View>
   );

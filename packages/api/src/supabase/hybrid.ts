@@ -2,7 +2,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BunkApi } from '../contract';
 import { createCtx } from '../mock/ctx';
 import { createStaff } from '../mock/staff';
-import { createYou } from '../mock/you';
 import { createConsole } from '../mock/console';
 import { createSupabaseIdentity, type SupabaseIdentityOptions } from './identity';
 import { createSupabaseTea } from './tea';
@@ -13,14 +12,14 @@ import { createSupabaseCrew } from './crew';
 import { createSupabaseDm } from './dm';
 import { createSupabaseDiscover } from './discover';
 import { createSupabaseHustle } from './hustle';
-import { createRealYou } from './you-real';
+import { createSupabaseYou } from './you';
 
 export type HybridOptions = Omit<SupabaseIdentityOptions, 'onSession'> & { client: SupabaseClient };
 
 /**
- * The real backend for every student-app domain. Still on seed data: `you` (own profile page, notices, search,
- * settings), console staff sign-in and the web consoles. The mock slices read the signed-in user from a shared
- * context, so the real session is mirrored into it. Remove those lines as they get Supabase adapters.
+ * The real backend for every student-app domain. Still on seed data: console staff sign-in and the web consoles.
+ * The mock slices read the signed-in user from a shared context, so the real session is mirrored into it. Remove
+ * those lines as they get Supabase adapters.
  */
 export function createHybridApi(o: HybridOptions): BunkApi {
   const ctx = createCtx({ persist: false });
@@ -36,7 +35,7 @@ export function createHybridApi(o: HybridOptions): BunkApi {
     ...identity,
     mode: 'mock', // some screens still show seed data, so the seed labels stay on
     staff: createStaff(ctx),
-    you: createRealYou(createYou(ctx), o.client),
+    you: createSupabaseYou(deps),
     console: createConsole(ctx),
     tea: createSupabaseTea(deps),
     safety: createSupabaseSafety(deps),

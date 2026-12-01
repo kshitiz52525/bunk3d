@@ -25,12 +25,13 @@ export function createIdentity(ctx: MockCtx): IdentityApi {
   return {
     auth: {
       async sendOtp() { await wait(); return { ok: true }; },
-      async verifyOtp(phone, code, o) {
+      async verifyOtp(identifier, code, o) {
         await wait();
         const { decision, next } = decideOtp(attempts, code === MOCK_CODE, now());
         attempts = next;
         if (!decision.ok) return decision;
         draft = emptyDraft();
+        const phone = identifier.includes('@') ? undefined : identifier;
         const s = o.returning ? returningSession(phone) : newSession(phone);
         set(s);
         return { ok: true, session: s };

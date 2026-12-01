@@ -26,6 +26,7 @@ function create(): BunkApi {
   const web = Platform.OS === 'web';
   return createHybridApi({
     client,
+    demoOtp: process.env.EXPO_PUBLIC_DEMO_OTP === 'true',
     oauthRedirectTo: web ? window.location.origin : 'bunk3d://auth',
     openOAuth: web ? undefined : async (authUrl, redirectTo) => {
       const r = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);

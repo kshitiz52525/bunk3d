@@ -13,6 +13,8 @@ export type SupabaseIdentityOptions = {
   openOAuth?: (authUrl: string, redirectTo: string) => Promise<string | null>;
   /** Where Google should send the user back to. */
   oauthRedirectTo: string;
+  /** Demo / staging only: check codes with the `demo-sign-in` function. No SMS or email is sent and Google is off. */
+  demoOtp?: boolean;
   /** Called with every session change so mock slices for not-yet-migrated domains can mirror it. */
   onSession?: (session: Session | null, profile: MirroredProfile | null) => void;
 };
@@ -71,7 +73,8 @@ export function createSupabaseIdentity(o: SupabaseIdentityOptions): IdentityApi 
     try { await refresh(); } catch { set(null, null); }
     client.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') set(null, null);
-      else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') void refresh().catch(() => {});
+      // Deferred: calling Supabase from inside this callback can freeze the client's auth lock.
+      else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') setTimeout(() => void refresh().catch(() => {}), 0);
     });
   })();
 
@@ -82,6 +85,21 @@ export function createSupabaseIdentity(o: SupabaseIdentityOptions): IdentityApi 
   };
 
   const phoneOf = (digits: string) => `${cc}${digits.replace(/\D/g, '')}`;
+
+  const isEmail = (identifier: string) => identifier.includes('@');
+  const realVerify = (identifier: string, code: string) =>
+    client.auth.verifyOtp(isEmail(identifier) ? { email: identifier, token: code, type: 'email' } : { phone: phoneOf(identifier), token: code, type: 'sms' });
+
+  /** True when the dummy code was right and the session is now set. Throws if the demo sign-in itself failed. */
+  async function demoVerify(identifier: string, code: string) {
+    const { data, error } = await client.functions.invoke('demo-sign-in', { body: { identifier: isEmail(identifier) ? identifier : phoneOf(identifier), code } });
+    if (error) fail('demoSignIn', error);
+    if (data?.error === 'wrong') return false;
+    if (!data?.tokenHash) fail('demoSignIn', { message: data?.error });
+    const { error: e2 } = await client.auth.verifyOtp({ token_hash: data.tokenHash, type: 'email' });
+    if (e2) fail('demoSignIn', e2);
+    return true;
+  }
 
   async function afterSignIn() {
     const s = await refresh();
@@ -95,24 +113,26 @@ export function createSupabaseIdentity(o: SupabaseIdentityOptions): IdentityApi 
       getSession: () => session,
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-      async sendOtp(phone) {
-        const { error } = await client.auth.signInWithOtp({ phone: phoneOf(phone) });
+      async sendOtp(identifier) {
+        if (o.demoOtp) return { ok: true };
+        const { error } = await client.auth.signInWithOtp(isEmail(identifier) ? { email: identifier } : { phone: phoneOf(identifier) });
         if (error) fail('sendOtp', error);
         return { ok: true };
       },
 
       // Supabase rate-limits codes server side. The tries counter is only so the screen can show "2 tries left".
-      async verifyOtp(phone, code) {
+      async verifyOtp(identifier, code) {
         const gate = decideOtp(attempts, true, Date.now());
         if (!gate.decision.ok && gate.decision.reason === 'locked') return gate.decision;
-        const { error } = await client.auth.verifyOtp({ phone: phoneOf(phone), token: code, type: 'sms' });
-        const { decision, next } = decideOtp(attempts, !error, Date.now());
+        const correct = o.demoOtp ? await demoVerify(identifier, code) : !(await realVerify(identifier, code)).error;
+        const { decision, next } = decideOtp(attempts, correct, Date.now());
         attempts = next;
         if (!decision.ok) return decision;
         return { ok: true, session: await afterSignIn() };
       },
 
       async signInWithGoogle() {
+        if (o.demoOtp) throw new Error('google_not_configured');
         const { data, error } = await client.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: o.oauthRedirectTo, skipBrowserRedirect: !!o.openOAuth },

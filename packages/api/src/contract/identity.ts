@@ -77,10 +77,10 @@ export type Waitlist = { college: string; count: number; target: number; seed?: 
 
 export interface IdentityApi {
   auth: {
-    /** Public. Rate-limited server side. */
-    sendOtp(phone: string): Promise<{ ok: true }>;
-    /** Public. 4 wrong codes lock the number for 10 minutes. */
-    verifyOtp(phone: string, code: string, opts: { returning: boolean }): Promise<AuthResult>;
+    /** Public. Rate-limited server side. `identifier` is a 10-digit mobile number or an email address. */
+    sendOtp(identifier: string): Promise<{ ok: true }>;
+    /** Public. 4 wrong codes lock sign-in for 10 minutes. */
+    verifyOtp(identifier: string, code: string, opts: { returning: boolean }): Promise<AuthResult>;
     signInWithGoogle(opts: { returning: boolean }): Promise<AuthResult>;
     /** Resolves once any saved sign-in has been restored. Await before reading getSession() at app start. */
     ready(): Promise<void>;

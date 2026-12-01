@@ -69,6 +69,7 @@ export default function LocationShare() {
             <SectionLabel>SHARE WITH</SectionLabel>
             {targets.status === 'loading' ? <SkeletonList rows={2} /> : null}
             {targets.status === 'error' ? <ErrorState onRetry={targets.reload} /> : null}
+            {targets.status === 'ready' && targets.data.length === 0 ? <RNText style={{ fontFamily: 'Inter_500Medium', fontSize: 13, lineHeight: 19, color: color.inkMuted }}>No one to share with yet. Your Spark connections show up here.</RNText> : null}
             <View style={{ gap: 6 }}>
               {(targets.data ?? []).map((p) => {
                 const on = active ? active.personIds.includes(p.id) : picked.includes(p.id);
